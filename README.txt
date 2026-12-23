@@ -149,12 +149,10 @@ parked or swapped: quitting closes it and focus returns to the pane beneath.
 on opens the same view in a popup pinned over the pane. A popup takes all of
 the client's input, so tmux keys are dead until it closes.
 
-In both, P promotes the capture to a window of its own, at the line under the
-cursor, for when a look turns into work. Both drop nvim's gutter, statusline,
-cmdline and scrolloff. That is not taste: each of them shifts the text against
-the lines it stands in for, and the whole point is that the capture lands
-where the output was. The window path leaves your editor's own settings
-alone.
+In all three overlays, press D in nvim normal mode to detach the capture
+into its own window at the cursor line. The overlay hides nvim's gutter,
+statusline and cmdline and sets scrolloff to zero so the text lines up with
+the pane beneath it. The new window uses your usual editor settings.
 
 While a capture is up its window carries a @capture option, and the parking
 window @capture-held; both hold the window's name from before the capture. A

@@ -91,7 +91,7 @@ enum Cmd {
     /// Lands in a new window; with `tmux set -g @capture-overlay pane` in a
     /// pane swapped into the slot of the one it came from, with `float` in a
     /// floating pane over it (tmux 3.8), or with `on` in a popup pinned over
-    /// it. Every way, P promotes it to a window.
+    /// it. In a Neovim overlay, D detaches the capture into its own window.
     Capture {
         /// Viewer for the captured text.
         #[arg(long, value_enum, default_value_t = Pager::Nvim)]
@@ -841,23 +841,20 @@ fn parse_geom(s: &str) -> Option<Geom> {
 /// statusline, no cmdline. scrolloff is the subtle one -- with it set, `zt`
 /// keeps context above the cursor and the view opens that many lines early.
 ///
-/// P promotes: it writes the line under the cursor to `flag` and quits, and the
-/// caller reads that as "reopen this, as a window, there". A popup takes the
-/// client's input so the prefix never reaches tmux; the key has to live in nvim.
-/// Buffer-local, and P because paste-before is the one normal-mode key that pane
-/// output has no use for.
+/// D records the cursor line so the new window can reopen there. A popup
+/// takes all client input, so nvim handles detach in the capture buffer.
 fn overlay_opts(flag: &str) -> String {
     format!(
         "-c 'set laststatus=0 cmdheight=0 scrolloff=0' \
          -c 'setlocal nonumber norelativenumber signcolumn=no' \
-         -c 'lua vim.keymap.set([[n]],[[P]],function() \
+         -c 'lua vim.keymap.set([[n]],[[D]],function() \
          vim.fn.writefile({{tostring(vim.fn.line([[.]]))}},[[{flag}]]) \
-         vim.cmd([[qa!]]) end,{{buffer=true,desc=[[capture: promote to a window]]}})'"
+         vim.cmd([[qa!]]) end,{{buffer=true,desc=[[detach capture]]}})'"
     )
 }
 
 /// Open the capture in a popup pinned to the pane, and promote it to a window if
-/// P asked for that.
+/// D asked for that.
 ///
 /// -B is what makes the size exact: a bordered popup is two cells smaller each
 /// way. -x/-y are client coordinates while pane_left/pane_top are window ones,
@@ -922,7 +919,7 @@ fn overlay(
 
 /// The popup's view in a borderless floating pane over the pane (tmux 3.8): the
 /// prefix and other panes stay live and nothing leaves the layout. -A keeps it
-/// above a zoom; -W holds this process until it closes, then P is honoured.
+/// above a zoom; -W holds this process until it closes, then D is honoured.
 fn floating(pager: Pager, path: &str, pos: &str, cwd: &str, pane_id: &str) -> Result<()> {
     let geom = tmux::query([
         "display-message", "-p", "-t", pane_id,
@@ -979,7 +976,7 @@ fn mark(win: &str) -> Result<String> {
     Ok(name)
 }
 
-/// After the reader quits: reopen the capture as a window if P asked for one,
+/// After the reader quits: reopen the capture as a window if D asked for one,
 /// else delete it -- nothing refers to the file any more. The window path keeps
 /// its file on purpose, since the window still has it open.
 fn promote_or_drop(pager: Pager, path: &str, win: &str, cwd: &str, pane_id: &str) -> Result<()> {
@@ -1460,6 +1457,13 @@ a:5\tzsh\ttitle\t[1p zsh]\t/p\t000\t000\t";
         // than pasted somewhere they would be read as filenames.
         let less = viewer(Pager::Less, "/tmp/cap", pos, &overlay_opts("/tmp/cap.promote"));
         assert_eq!(less, "less -RN +G '/tmp/cap'");
+    }
+
+    #[test]
+    fn overlay_detaches_with_d_and_leaves_paste_before_alone() {
+        let opts = overlay_opts("/tmp/cap.promote");
+        assert!(opts.contains("vim.keymap.set([[n]],[[D]],"), "{opts}");
+        assert!(!opts.contains("[[P]]"), "{opts}");
     }
 
     #[test]
