@@ -404,7 +404,7 @@ fn mark_alerts(body: &str) -> String {
 /// trailing whitespace to every row.
 ///
 /// Width is counted in chars, not display cells, so a CJK or emoji pane_title
-/// still nudges its row — the same approximation orchbus makes, and wrong only
+/// still nudges its row — the same approximation obp makes, and wrong only
 /// for rows that already look unusual.
 fn align_columns(body: &str) -> String {
     let rows: Vec<Vec<&str>> = body
