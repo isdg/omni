@@ -834,6 +834,10 @@ fn parse_geom(s: &str) -> Option<Geom> {
     })
 }
 
+/// A detached capture is terminal output, not a file: its line numbers say
+/// nothing. setlocal, so a file opened from that nvim keeps the user's gutter.
+const DETACHED_OPTS: &str = "-c 'setlocal nonumber norelativenumber'";
+
 /// The `-c` options that make nvim look like the pane it is covering.
 ///
 /// Every row and column of editor furniture shifts the text against the lines
@@ -1001,7 +1005,7 @@ fn promote_or_drop(pager: Pager, path: &str, win: &str, cwd: &str, pane_id: &str
         args.push("-e".into());
         args.push(kv);
     }
-    args.push(viewer(pager, path, &pos, ""));
+    args.push(viewer(pager, path, &pos, DETACHED_OPTS));
     tmux::run(&args)
 }
 
@@ -1464,6 +1468,17 @@ a:5\tzsh\ttitle\t[1p zsh]\t/p\t000\t000\t";
         let opts = overlay_opts("/tmp/cap.promote");
         assert!(opts.contains("vim.keymap.set([[n]],[[D]],"), "{opts}");
         assert!(!opts.contains("[[P]]"), "{opts}");
+    }
+
+    #[test]
+    fn a_detached_capture_has_no_line_numbers() {
+        for p in [Pager::Nvim, Pager::Plain] {
+            let cmd = viewer(p, "/tmp/cap", "normal! 7Gzz", DETACHED_OPTS);
+            assert!(
+                cmd.contains("-c 'setlocal nonumber norelativenumber'"),
+                "{cmd}"
+            );
+        }
     }
 
     #[test]

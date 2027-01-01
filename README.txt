@@ -152,7 +152,8 @@ the client's input, so tmux keys are dead until it closes.
 In all three overlays, press D in nvim normal mode to detach the capture
 into its own window at the cursor line. The overlay hides nvim's gutter,
 statusline and cmdline and sets scrolloff to zero so the text lines up with
-the pane beneath it. The new window uses your usual editor settings.
+the pane beneath it. The new window uses your usual editor settings, minus
+the line numbers.
 
 While a capture is up its window carries a @capture option, and the parking
 window @capture-held; both hold the window's name from before the capture. A
